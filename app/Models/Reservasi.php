@@ -8,7 +8,16 @@ class Reservasi extends Model
 {
     protected $table = 'reservasi';
 
-    protected $fillable = ['kode', 'tanggal', 'jam_mulai', 'nama_pelanggan', 'sumber'];
+    protected $fillable = [
+        'kode',
+        'tanggal',
+        'jam_mulai',
+        'nama_pelanggan',
+        'sumber',
+        'oleh',
+        'sub_pelaku',
+        'klien',
+    ];
 
     protected $casts = [
         'tanggal' => 'date',

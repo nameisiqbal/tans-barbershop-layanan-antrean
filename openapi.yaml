@@ -1,22 +1,41 @@
 openapi: 3.1.0
 info:
   title: Layanan Antrean dan Jadwal — Tan's Barbershop
-  version: 1.0.0
+  version: 1.1.0
   contact:
     name: Kelompok Tan's Barbershop
     email: kelompok@tansbarbershop.test
   description: |
-    Kontrak API untuk melihat slot, menahan slot, dan membaca reservasi.
-    Dipakai oleh layanan booking (pelanggan online) dan staf untuk pelanggan walk-in.
+    Kontrak API untuk melihat slot, menahan slot, membaca reservasi, dan memeriksa identitas pelaku.
+    Dipakai oleh layanan booking (pelanggan online), staf/kapster untuk pelanggan walk-in, dan pemilik.
     Slot berdurasi 30 menit, pukul 10.00 sampai 20.00.
     Semua galat dikembalikan dalam format Problem Details (RFC 9457).
 servers:
   - url: http://localhost/api
     description: Lingkungan lokal (Laravel Sail)
 tags:
+  - name: Identitas
+    description: Informasi pelaku dan hak akses dari token aktif
   - name: Antrean
     description: Slot dan reservasi
 paths:
+  /v1/saya:
+    get:
+      tags: [Identitas]
+      operationId: siapaSaya
+      summary: Menampilkan identitas pelaku, peran, dan scope dari token aktif
+      description: Mengembalikan identitas pengguna manusia maupun klien mesin (service account) yang sedang mengakses API.
+      responses:
+        '200':
+          description: Identitas pelaku aktif
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentitasTunggal'
+        '401':
+          $ref: '#/components/responses/TidakTerautentikasi'
+        '429':
+          $ref: '#/components/responses/TerlaluBanyakPermintaan'
   /v1/slot:
     get:
       tags: [Antrean]
@@ -60,7 +79,7 @@ paths:
       summary: Menahan satu slot untuk satu pelanggan
       description: |
         Mengembalikan 409 bila slot pada tanggal dan jam tersebut sudah terisi,
-        baik oleh pelanggan online maupun walk-in.
+        baik oleh pelanggan online maupun walk-in. Mencatat identitas pelaku (oleh dan klien).
       requestBody:
         required: true
         content:
@@ -114,6 +133,7 @@ paths:
           $ref: '#/components/responses/TerlaluBanyakPermintaan'
 security:
   - bearerAuth: []
+  - oauth2: []
 
 components:
   securitySchemes:
@@ -124,6 +144,16 @@ components:
       description: |
         Token akses JWT (RS256) yang diterbitkan oleh Keycloak realm `tans-barbershop`
         dengan klaim audience `layanan-antrean` dan scope `antrean:baca` atau `antrean:tulis`.
+    oauth2:
+      type: oauth2
+      description: Alur Authorization Code dengan PKCE (S256) melalui Keycloak realm `tans-barbershop`.
+      flows:
+        authorizationCode:
+          authorizationUrl: http://localhost:8080/realms/tans-barbershop/protocol/openid-connect/auth
+          tokenUrl: http://localhost:8080/realms/tans-barbershop/protocol/openid-connect/token
+          scopes:
+            antrean:baca: Membaca daftar slot dan detail reservasi
+            antrean:tulis: Membuat dan menahan reservasi slot baru
   parameters:
     Kode:
       name: kode
@@ -134,6 +164,44 @@ components:
         type: string
         pattern: '^RSV-[0-9]{4}$'
   schemas:
+    Identitas:
+      type: object
+      required: [jenis, oleh, peran, scope, klien]
+      properties:
+        jenis:
+          type: string
+          enum: [pengguna, klien]
+          example: pengguna
+        sub:
+          type: string
+          nullable: true
+          example: 9a7f3c1e-4b2d-4c8e-9f1a-2b3c4d5e6f7a
+        username:
+          type: string
+          nullable: true
+          example: tans
+        oleh:
+          type: string
+          example: tans
+        peran:
+          type: array
+          items:
+            type: string
+          example: [kapster]
+        scope:
+          type: array
+          items:
+            type: string
+          example: [openid, profile, antrean:baca, antrean:tulis]
+        klien:
+          type: string
+          example: antrean-web
+    IdentitasTunggal:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: '#/components/schemas/Identitas'
     Slot:
       type: object
       required: [tanggal, jam_mulai, status]
@@ -151,7 +219,7 @@ components:
           enum: [kosong, terisi]
     Reservasi:
       type: object
-      required: [kode, tanggal, jam_mulai, nama_pelanggan, sumber, dibuat_pada]
+      required: [kode, tanggal, jam_mulai, nama_pelanggan, sumber, oleh, klien, dibuat_pada]
       properties:
         kode:
           type: string
@@ -169,6 +237,14 @@ components:
         sumber:
           type: string
           enum: [online, walk-in]
+        oleh:
+          type: string
+          description: Username pelaku atau klien mesin yang membuat reservasi
+          example: tans
+        klien:
+          type: string
+          description: Client ID asal permintaan (azp)
+          example: antrean-web
         dibuat_pada:
           type: string
           format: date-time
@@ -243,7 +319,6 @@ components:
             status: 409
             detail: Slot 2026-11-02 pukul 10:00 sudah terisi.
             instance: /api/v1/reservasi
-
     TidakTerautentikasi:
       description: Token Bearer tidak disertakan, tidak valid, atau sudah kedaluwarsa
       headers:

@@ -35,6 +35,11 @@ class ReservasiController extends Controller
     public function tahan(TahanSlotRequest $request)
     {
         $data = $request->validated();
+        $pelaku = (array) $request->attributes->get('pelaku', []);
+
+        $data['oleh'] = $pelaku['oleh'] ?? 'sistem';
+        $data['sub_pelaku'] = $pelaku['sub'] ?? null;
+        $data['klien'] = $pelaku['klien'] ?? 'tidak-diketahui';
 
         $reservasi = DB::transaction(function () use ($data) {
             $sudahAda = Reservasi::whereDate('tanggal', $data['tanggal'])

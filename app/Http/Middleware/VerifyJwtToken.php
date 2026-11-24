@@ -49,8 +49,33 @@ class VerifyJwtToken
                 return $this->unauthorized($request, 'Audience token tidak sesuai.');
             }
 
+            $klien = (string) ($payload['azp'] ?? ($payload['client_id'] ?? 'tidak-diketahui'));
+            $username = $payload['preferred_username'] ?? null;
+            $sub = $payload['sub'] ?? null;
+
+            $realmAccess = is_object($payload['realm_access'] ?? null)
+                ? (array) $payload['realm_access']
+                : (array) ($payload['realm_access'] ?? []);
+            $semuaPeran = array_values((array) ($realmAccess['roles'] ?? []));
+            $peranAplikasi = array_values(array_intersect($semuaPeran, ['pelanggan', 'kapster', 'pemilik']));
+
+            $adalahMesin = is_string($username) && str_starts_with($username, 'service-account-');
+            $jenis = ($username && ! $adalahMesin) ? 'pengguna' : 'klien';
+            $oleh = $jenis === 'pengguna' ? (string) $username : 'klien:'.$klien;
+
+            $scopes = array_values(array_filter(explode(' ', (string) ($payload['scope'] ?? ''))));
+
             $request->attributes->set('jwt_claims', $payload);
-            $request->attributes->set('jwt_client_id', $payload['azp'] ?? ($payload['sub'] ?? 'unknown'));
+            $request->attributes->set('jwt_client_id', $klien);
+            $request->attributes->set('pelaku', [
+                'jenis' => $jenis,
+                'sub' => $sub,
+                'username' => $jenis === 'pengguna' ? $username : null,
+                'oleh' => $oleh,
+                'peran' => $peranAplikasi,
+                'scope' => $scopes,
+                'klien' => $klien,
+            ]);
         } catch (Throwable $e) {
             return $this->unauthorized($request, 'Token tidak valid atau sudah kedaluwarsa.');
         }

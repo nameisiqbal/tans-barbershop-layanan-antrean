@@ -2,21 +2,130 @@
   "realm": "tans-barbershop",
   "enabled": true,
   "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      {
+        "name": "pelanggan",
+        "description": "Pelanggan barbershop yang dapat melihat slot dan memesan jadwal online"
+      },
+      {
+        "name": "kapster",
+        "description": "Kapster atau staf barbershop yang dapat melihat slot dan mencatat reservasi walk-in"
+      },
+      {
+        "name": "pemilik",
+        "description": "Pemilik barbershop yang memantau slot, detail reservasi, dan jejak audit pelaku"
+      }
+    ]
+  },
   "clientScopes": [
     {
       "name": "antrean:baca",
       "description": "Membaca daftar slot dan detail reservasi",
       "protocol": "openid-connect",
-      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" }
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
     },
     {
       "name": "antrean:tulis",
       "description": "Membuat dan menahan reservasi slot baru",
       "protocol": "openid-connect",
-      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" }
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      }
+    },
+    {
+      "name": "roles",
+      "description": "Menyertakan peran realm ke dalam token akses",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "realm-roles-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "multivalued": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    },
+    {
+      "name": "profile",
+      "description": "Menyertakan preferred_username ke dalam token akses",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "username-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "config": {
+            "user.attribute": "username",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "preferred_username",
+            "jsonType.label": "String"
+          }
+        }
+      ]
     }
   ],
   "clients": [
+    {
+      "clientId": "antrean-web",
+      "name": "Aplikasi Web Booking & Staf Tans Barbershop",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "https://oauth.pstmn.io/v1/callback",
+        "http://localhost/*"
+      ],
+      "webOrigins": [
+        "*"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "profile",
+        "roles"
+      ],
+      "optionalClientScopes": [
+        "antrean:baca",
+        "antrean:tulis"
+      ],
+      "protocolMappers": [
+        {
+          "name": "audience-layanan-antrean",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "layanan-antrean",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
     {
       "clientId": "kiosk",
       "name": "Kiosk & Kasir Tans Barbershop",
@@ -27,13 +136,20 @@
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
-      "defaultClientScopes": ["antrean:baca", "antrean:tulis"],
+      "defaultClientScopes": [
+        "antrean:baca",
+        "antrean:tulis"
+      ],
       "protocolMappers": [
         {
           "name": "audience-layanan-antrean",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
-          "config": { "included.custom.audience": "layanan-antrean", "access.token.claim": "true", "id.token.claim": "false" }
+          "config": {
+            "included.custom.audience": "layanan-antrean",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
         }
       ]
     },
@@ -47,13 +163,19 @@
       "serviceAccountsEnabled": true,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
-      "defaultClientScopes": ["antrean:baca"],
+      "defaultClientScopes": [
+        "antrean:baca"
+      ],
       "protocolMappers": [
         {
           "name": "audience-layanan-antrean",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
-          "config": { "included.custom.audience": "layanan-antrean", "access.token.claim": "true", "id.token.claim": "false" }
+          "config": {
+            "included.custom.audience": "layanan-antrean",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
         }
       ]
     }
