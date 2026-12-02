@@ -40,7 +40,7 @@
             <div class="p-7 sm:p-8 border-b border-stone-800/80 text-center bg-gradient-to-b from-stone-900/90 to-[#141417]">
                 <span class="text-[11px] uppercase tracking-[0.2em] text-amber-400 font-bold">Member &amp; Staff Portal</span>
                 <h2 class="font-display text-2xl font-bold text-white mt-1.5">Akses Layanan Antrean</h2>
-                <p class="text-xs text-stone-400 mt-1.5">Autentikasi Single Sign-On menggunakan OAuth 2.0 PKCE</p>
+                <p class="text-xs text-stone-400 mt-1.5">Selamat datang di Tan's Barbershop. Silakan masuk terlebih dahulu.</p>
             </div>
 
             <div class="p-7 sm:p-8">
