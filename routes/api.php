@@ -14,6 +14,7 @@ Route::prefix('v1')
         // Endpoint baca membutuhkan scope antrean:baca
         Route::middleware('scope:antrean:baca')->group(function () {
             Route::get('/slot', [ReservasiController::class, 'slot']);
+            Route::get('/reservasi', [ReservasiController::class, 'index']);
             Route::get('/reservasi/{reservasi:kode}', [ReservasiController::class, 'show']);
         });
 

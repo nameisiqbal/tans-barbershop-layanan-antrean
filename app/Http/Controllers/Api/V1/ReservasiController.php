@@ -11,6 +11,7 @@ use App\Http\Resources\ReservasiResource;
 use App\Models\Reservasi;
 use App\Support\JadwalSlot;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ReservasiController extends Controller
@@ -31,11 +32,32 @@ class ReservasiController extends Controller
         return response()->json(['data' => $data]);
     }
 
+    // GET /api/v1/reservasi?tanggal=YYYY-MM-DD (opsional)
+    public function index(Request $request)
+    {
+        $query = Reservasi::query()->orderByDesc('tanggal')->orderBy('jam_mulai');
+
+        if ($request->filled('tanggal')) {
+            $request->validate(['tanggal' => ['date_format:Y-m-d']]);
+            $query->whereDate('tanggal', $request->input('tanggal'));
+        }
+
+        return ReservasiResource::collection($query->get());
+    }
+
     // POST /api/v1/reservasi
     public function tahan(TahanSlotRequest $request)
     {
         $data = $request->validated();
         $pelaku = (array) $request->attributes->get('pelaku', []);
+        if (in_array('pemilik', (array) ($pelaku['peran'] ?? []), true) || ($pelaku['oleh'] ?? '') === 'owner') {
+            return response()->json([
+                'type' => 'https://httpstatuses.com/403',
+                'title' => 'Forbidden',
+                'status' => 403,
+                'detail' => 'Akses ditolak: peran pemilik hanya memiliki hak baca (scope antrean:baca) dan tidak diizinkan menahan slot reservasi.',
+            ], 403, ['Content-Type' => 'application/problem+json']);
+        }
 
         $data['oleh'] = $pelaku['oleh'] ?? 'sistem';
         $data['sub_pelaku'] = $pelaku['sub'] ?? null;
