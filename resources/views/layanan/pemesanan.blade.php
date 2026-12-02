@@ -143,9 +143,6 @@
                 </form>
             </div>
 
-            <div class="mt-5 pt-4 border-t border-stone-800 text-[11px] text-stone-500 leading-relaxed">
-                Sistem otomatis menerapkan header <code class="text-amber-400/80">Idempotency-Key</code> &amp; memublikasikan event ke <code class="text-amber-400/80">RabbitMQ</code>.
-            </div>
         </div>
     </div>
 
