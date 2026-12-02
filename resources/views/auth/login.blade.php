@@ -53,22 +53,10 @@
                     <span>Masuk dengan Keycloak (OAuth 2.0)</span>
                 </button>
 
-                <div class="mt-6 pt-5 border-t border-stone-800">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-3">Kredensial Uji Peran (Password: <code class="text-amber-300">password123</code>)</p>
-                    <div class="grid grid-cols-3 gap-2 text-xs">
-                        <div class="bg-[#0b0b0c] border border-stone-800 p-2.5 rounded-lg">
-                            <div class="font-bold text-white">raka</div>
-                            <div class="text-amber-400 text-[11px]">Pelanggan</div>
-                        </div>
-                        <div class="bg-[#0b0b0c] border border-stone-800 p-2.5 rounded-lg">
-                            <div class="font-bold text-white">tans</div>
-                            <div class="text-emerald-400 text-[11px]">Kapster</div>
-                        </div>
-                        <div class="bg-[#0b0b0c] border border-stone-800 p-2.5 rounded-lg">
-                            <div class="font-bold text-white">owner</div>
-                            <div class="text-sky-400 text-[11px]">Pemilik</div>
-                        </div>
-                    </div>
+                <div class="mt-6 pt-5 border-t border-stone-800 text-center">
+                    <p class="text-xs text-stone-400 leading-relaxed">
+                        Masuk menggunakan akun member atau staf resmi yang terdaftar pada <span class="text-amber-400 font-semibold">Tan's Identity Provider</span>.
+                    </p>
                 </div>
             </div>
         </div>

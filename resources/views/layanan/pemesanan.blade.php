@@ -42,37 +42,41 @@
                 <h2 class="font-display text-lg font-bold text-white mt-0.5 mb-4 pb-3 border-b border-stone-800">Daftar Paket Layanan</h2>
 
                 <div class="space-y-3 text-xs">
-                    <div class="p-3.5 rounded-xl bg-[#0b0b0c] border border-stone-800 hover:border-amber-500/40 transition">
+                    <button type="button" onclick="pilihPaket(this, 'Gentleman\'s Cut', 'Rp 55K')"
+                        class="paket-card w-full text-left p-3.5 rounded-xl bg-[#0b0b0c] border border-stone-800 hover:border-amber-500/50 transition cursor-pointer">
                         <div class="flex items-center justify-between font-bold text-white">
                             <span>Gentleman's Cut</span>
                             <span class="text-amber-400">Rp 55K</span>
                         </div>
                         <p class="text-stone-500 mt-1 leading-relaxed">Konsultasi gaya, haircut presisi, keramas &amp; hot towel.</p>
-                    </div>
+                    </button>
 
-                    <div class="p-3.5 rounded-xl bg-[#0b0b0c] border border-stone-800 hover:border-amber-500/40 transition">
+                    <button type="button" onclick="pilihPaket(this, 'Royal Classic Shave', 'Rp 45K')"
+                        class="paket-card w-full text-left p-3.5 rounded-xl bg-[#0b0b0c] border border-stone-800 hover:border-amber-500/50 transition cursor-pointer">
                         <div class="flex items-center justify-between font-bold text-white">
                             <span>Royal Classic Shave</span>
                             <span class="text-amber-400">Rp 45K</span>
                         </div>
                         <p class="text-stone-500 mt-1 leading-relaxed">Cukur jenggot klasik, handuk hangat &amp; aftershave balm.</p>
-                    </div>
+                    </button>
 
-                    <div class="p-3.5 rounded-xl bg-[#0b0b0c] border border-stone-800 hover:border-amber-500/40 transition">
+                    <button type="button" onclick="pilihPaket(this, 'King Full Grooming', 'Rp 85K')"
+                        class="paket-card w-full text-left p-3.5 rounded-xl bg-[#0b0b0c] border border-stone-800 hover:border-amber-500/50 transition cursor-pointer">
                         <div class="flex items-center justify-between font-bold text-white">
                             <span>King Full Grooming</span>
                             <span class="text-amber-400">Rp 85K</span>
                         </div>
                         <p class="text-stone-500 mt-1 leading-relaxed">Paket lengkap haircut, beard trim, hair tonic &amp; styling.</p>
-                    </div>
+                    </button>
 
-                    <div class="p-3.5 rounded-xl bg-[#0b0b0c] border border-stone-800 hover:border-amber-500/40 transition">
+                    <button type="button" onclick="pilihPaket(this, 'Junior / Student Cut', 'Rp 40K')"
+                        class="paket-card w-full text-left p-3.5 rounded-xl bg-[#0b0b0c] border border-stone-800 hover:border-amber-500/50 transition cursor-pointer">
                         <div class="flex items-center justify-between font-bold text-white">
                             <span>Junior / Student Cut</span>
                             <span class="text-amber-400">Rp 40K</span>
                         </div>
                         <p class="text-stone-500 mt-1 leading-relaxed">Potongan rapi untuk pelajar &amp; mahasiswa.</p>
-                    </div>
+                    </button>
                 </div>
             </div>
 
@@ -108,6 +112,12 @@
                 <h2 class="font-display text-lg font-bold text-white mt-0.5 mb-4 pb-3 border-b border-stone-800">Detail Reservasi Pelanggan</h2>
 
                 <form id="form-reservasi" onsubmit="submitReservasi(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-1.5">Paket Layanan Terpilih</label>
+                        <input type="text" id="paket_layanan" readonly placeholder="Klik paket layanan di sebelah kiri"
+                            class="w-full bg-[#0b0b0c] border border-stone-700 rounded-xl px-4 py-2.5 text-sm font-semibold text-amber-300 placeholder-stone-600 focus:outline-none">
+                    </div>
+
                     <div>
                         <label class="block text-xs font-semibold uppercase tracking-wider text-stone-400 mb-1.5">Jam Mulai Terpilih</label>
                         <input type="text" id="jam_mulai" readonly required placeholder="Klik salah satu slot jam"
@@ -165,6 +175,18 @@
 @push('scripts')
 <script>
     let slotTerpilih = null;
+    let paketTerpilih = null;
+
+    function pilihPaket(el, namaPaket, hargaPaket) {
+        document.querySelectorAll('.paket-card').forEach(card => {
+            card.classList.remove('ring-2', 'ring-amber-400', 'border-amber-400', 'bg-amber-500/10');
+            card.classList.add('border-stone-800', 'bg-[#0b0b0c]');
+        });
+        el.classList.remove('border-stone-800', 'bg-[#0b0b0c]');
+        el.classList.add('ring-2', 'ring-amber-400', 'border-amber-400', 'bg-amber-500/10');
+        paketTerpilih = `${namaPaket} (${hargaPaket})`;
+        document.getElementById('paket_layanan').value = paketTerpilih;
+    }
 
     window.onUserReady = function (user, roles) {
         const isKapster = roles.includes('kapster');
@@ -271,8 +293,9 @@
             window.showAlert('Reservasi berhasil dibuat dan slot telah ditahan!', 'success');
 
             document.getElementById('tiket-kode').textContent = rsv.kode_reservasi || rsv.kode || 'RSV-BARU';
+            const infoPaket = paketTerpilih ? ` • Paket: ${paketTerpilih}` : '';
             document.getElementById('tiket-detail').textContent =
-                `Pelanggan: ${rsv.nama_pelanggan} • Jadwal: ${rsv.tanggal} pukul ${rsv.jam_mulai} • Status: ${(rsv.status || 'ditahan').toUpperCase()}`;
+                `Pelanggan: ${rsv.nama_pelanggan}${infoPaket} • Jadwal: ${rsv.tanggal} pukul ${rsv.jam_mulai} • Status: ${(rsv.status || 'ditahan').toUpperCase()}`;
             document.getElementById('hasil-tiket').classList.remove('hidden');
 
             await muatSlot();
