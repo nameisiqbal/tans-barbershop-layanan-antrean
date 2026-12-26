@@ -59,11 +59,28 @@
         <pre id="detail-json" class="bg-[#0b0b0c] border border-stone-800 text-emerald-400 p-4 rounded-xl text-xs overflow-x-auto leading-relaxed"></pre>
     </div>
 </div>
+
+<!-- Modal Struk Pembayaran -->
+<div id="modal-struk" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+  <div class="bg-[#141417] border border-amber-500/40 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4">
+    <div class="flex items-center justify-between border-b border-stone-800 pb-3">
+      <div>
+        <div class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">Struk Reservasi</div>
+        <h3 id="struk-kode" class="font-display text-lg font-bold text-white">STR-XXXX</h3>
+      </div>
+      <button onclick="document.getElementById('modal-struk').classList.add('hidden')" class="text-xs bg-stone-800 text-stone-300 px-3 py-1.5 rounded-lg cursor-pointer">Tutup</button>
+    </div>
+    <div id="struk-detail" class="text-xs text-stone-300 space-y-1.5"></div>
+  </div>
+</div>
+
 @endsection
 
 @push('scripts')
 <script>
+    let isKapster = false;
     window.onUserReady = function (user, roles) {
+        isKapster = Array.isArray(roles) && roles.includes('kapster');
         if (roles.includes('pemilik')) {
             document.getElementById('uji-rbac-pemilik').classList.remove('hidden');
         }
@@ -85,29 +102,61 @@
                 return;
             }
 
-            tbody.innerHTML = list.map(r => `
+            tbody.innerHTML = list.map(r => {
+            const kode = r.kode_reservasi || r.kode || '-';
+            const isSelesai = r.status === 'SELESAI';
+            const badgeHtml = isSelesai
+                ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30">SELESAI${r.no_struk ? ` &bull; ${r.no_struk}` : ''}</span>`
+                : `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">${r.status || 'DITAHAN'}</span>`;
+            const btnSelesai = (!isSelesai && isKapster)
+                ? `<button onclick="selesaikanReservasi('${kode}')" class="text-xs bg-amber-500 hover:bg-amber-400 text-stone-950 px-3 py-1.5 rounded-lg font-bold transition cursor-pointer mr-1.5">Selesaikan Pesanan</button>`
+                : '';
+            return `
                 <tr class="hover:bg-stone-900/70 transition">
-                    <td class="py-3.5 px-5 font-bold text-amber-400">${r.kode_reservasi || r.kode || '-'}</td>
+                    <td class="py-3.5 px-5 font-bold text-amber-400">${kode}</td>
                     <td class="py-3.5 px-5 text-stone-300">${r.tanggal} &bull; <span class="font-semibold text-white">${r.jam_mulai}</span></td>
                     <td class="py-3.5 px-5 font-medium text-white">${r.nama_pelanggan}</td>
                     <td class="py-3.5 px-5 uppercase text-xs text-stone-400">${r.sumber || '-'}</td>
                     <td class="py-3.5 px-5 text-xs text-stone-400">${r.dibuat_oleh || r.oleh || '-'}</td>
-                    <td class="py-3.5 px-5">
-                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                            ${r.status || 'ditahan'}
-                        </span>
-                    </td>
-                    <td class="py-3.5 px-5 text-right">
-                        <button onclick="lihatDetail('${r.kode}')" class="text-xs bg-stone-800 hover:bg-amber-500 text-stone-200 hover:text-stone-950 px-3.5 py-1.5 rounded-lg font-semibold transition cursor-pointer">
+                    <td class="py-3.5 px-5">${badgeHtml}</td>
+                    <td class="py-3.5 px-5 text-right whitespace-nowrap">
+                        ${btnSelesai}
+                        <button onclick="lihatDetail('${kode}')" class="text-xs bg-stone-800 hover:bg-amber-500 text-stone-200 hover:text-stone-950 px-3.5 py-1.5 rounded-lg font-semibold transition cursor-pointer">
                             Detail
                         </button>
                     </td>
                 </tr>
-            `).join('');
+            `;
+        }).join('');
         } catch (err) {
             tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-rose-400">Gagal memuat buku reservasi.</td></tr>';
         }
     }
+
+    
+async function selesaikanReservasi(kode) {
+    const metode = prompt('Metode pembayaran (tunai / qris / transfer):', 'tunai');
+    if (!metode) return;
+    try {
+        const res = await window.apiFetch(`/api/v1/reservasi/${kode}/selesaikan`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ metode_pembayaran: metode.trim() })
+        });
+        const data = res.data || res;
+        document.getElementById('struk-kode').textContent = data.no_struk || kode;
+        document.getElementById('struk-detail').innerHTML = `
+            <div>Kode: <strong class="text-white">${kode}</strong></div>
+            <div>Status: <strong class="text-amber-300">${data.status || 'SELESAI'}</strong></div>
+            <div>Metode: <strong class="text-white">${data.metode_pembayaran || metode}</strong></div>
+            <div>Diselesaikan oleh: <strong class="text-white">${data.diselesaikan_oleh || '-'}</strong></div>
+        `;
+        document.getElementById('modal-struk').classList.remove('hidden');
+        await muatRiwayat();
+    } catch (err) {
+        alert(err?.message || 'Gagal menyelesaikan reservasi.');
+    }
+}
 
     async function lihatDetail(kode) {
         try {

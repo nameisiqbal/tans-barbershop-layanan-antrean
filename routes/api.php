@@ -21,5 +21,6 @@ Route::prefix('v1')
         // Endpoint tulis membutuhkan scope antrean:tulis
         Route::middleware('scope:antrean:tulis')->group(function () {
             Route::post('/reservasi', [ReservasiController::class, 'tahan']);
+            Route::post('/reservasi/{reservasi:kode}/selesaikan', [ReservasiController::class, 'selesaikan']);
         });
     });

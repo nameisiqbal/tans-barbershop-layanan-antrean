@@ -104,4 +104,71 @@ class ReservasiController extends Controller
     {
         return new ReservasiResource($reservasi);
     }
+
+    // POST /api/v1/reservasi/{kode}/selesaikan
+    public function selesaikan(Request $request, string $kode)
+    {
+        $pelaku = (array) $request->attributes->get('pelaku', []);
+        $peran = (array) ($pelaku['peran'] ?? []);
+
+        if (in_array('pemilik', $peran, true) || ($pelaku['oleh'] ?? '') === 'owner') {
+            return response()->json([
+                'type' => 'https://httpstatuses.com/403',
+                'title' => 'Forbidden',
+                'status' => 403,
+                'detail' => 'Akses ditolak: peran pemilik hanya memiliki hak baca (scope antrean:baca) dan tidak diizinkan menyelesaikan pesanan.',
+            ], 403, ['Content-Type' => 'application/problem+json']);
+        }
+
+        $validated = $request->validate([
+            'metode_pembayaran' => ['required', 'string', 'in:tunai,qris,transfer,DANA,TUNAI,QRIS,TRANSFER'],
+        ]);
+
+        return DB::transaction(function () use ($kode, $validated, $pelaku) {
+            $reservasi = Reservasi::where('kode', $kode)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $reservasi) {
+                return response()->json([
+                    'type' => 'https://httpstatuses.com/404',
+                    'title' => 'Not Found',
+                    'status' => 404,
+                    'detail' => "Reservasi dengan kode {$kode} tidak ditemukan.",
+                ], 404, ['Content-Type' => 'application/problem+json']);
+            }
+
+            if ($reservasi->status === 'SELESAI') {
+                return response()->json([
+                    'type' => 'https://httpstatuses.com/409',
+                    'title' => 'Conflict',
+                    'status' => 409,
+                    'detail' => "Pesanan {$kode} sudah diselesaikan dengan nomor struk {$reservasi->no_struk}.",
+                ], 409, ['Content-Type' => 'application/problem+json']);
+            }
+
+            $noStruk = sprintf('STR-%04d', $reservasi->id);
+            $waktuBayar = now();
+
+            $reservasi->update([
+                'status' => 'SELESAI',
+                'no_struk' => $noStruk,
+                'metode_pembayaran' => strtolower($validated['metode_pembayaran']) === 'dana' ? 'DANA' : strtolower($validated['metode_pembayaran']),
+                'dibayar_pada' => $waktuBayar,
+                'diselesaikan_oleh' => $pelaku['oleh'] ?? 'sistem',
+            ]);
+
+            return response()->json([
+                'data' => [
+                    'kode' => $reservasi->kode,
+                    'status' => $reservasi->status,
+                    'status_pembayaran' => 'LUNAS',
+                    'no_struk' => $reservasi->no_struk,
+                    'metode_pembayaran' => $reservasi->metode_pembayaran,
+                    'dibayar_pada' => $waktuBayar->toIso8601String(),
+                    'diselesaikan_oleh' => $reservasi->diselesaikan_oleh,
+                ],
+            ], 200);
+        });
+    }
 }

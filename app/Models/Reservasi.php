@@ -17,9 +17,15 @@ class Reservasi extends Model
         'oleh',
         'sub_pelaku',
         'klien',
+        'status',
+        'no_struk',
+        'metode_pembayaran',
+        'dibayar_pada',
+        'diselesaikan_oleh',
     ];
 
     protected $casts = [
         'tanggal' => 'date',
+        'dibayar_pada' => 'datetime',
     ];
 }
